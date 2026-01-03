@@ -1,5 +1,10 @@
 import time
+import sys
 import matplotlib.pyplot as plt
+
+sys.setrecursionlimit(2000)
+
+memo = {}
 
 def fibonacci_iterative(n):
     if n <= 1:
@@ -9,44 +14,57 @@ def fibonacci_iterative(n):
         a, b = b, a + b
     return b
 
-def fibonacci_recursive(n):
+def fibonacci_recursive_memo(n):
     if n <= 1:
         return n
-    return fibonacci_recursive(n - 1) + fibonacci_recursive(n - 2)
+    
+    if n in memo:
+        return memo[n]
+    
+    hasil = fibonacci_recursive_memo(n - 1) + fibonacci_recursive_memo(n - 2)
+    memo[n] = hasil
+    return hasil
 
-def analyze_fibonacci(n, iterations=100_000):
+def analyze_fibonacci(n):
+    ITERATIONS = 100_000
+    
     start_iter = time.perf_counter()
-    for _ in range(iterations):
+    for _ in range(ITERATIONS):
         fibonacci_iterative(n)
     end_iter = time.perf_counter()
 
+    memo.clear()
+    
     start_rec = time.perf_counter()
-    fibonacci_recursive(n)
+    fibonacci_recursive_memo(n) 
     end_rec = time.perf_counter()
 
-    iter_time_us = (end_iter - start_iter) * 1_000_000
-    rec_time_us = (end_rec - start_rec) * 1_000_000
+    total_iter_us = (end_iter - start_iter) * 1_000_000
+    rec_us = (end_rec - start_rec) * 1_000_000
+    
+    avg_iter_us = total_iter_us / ITERATIONS
 
-    return iter_time_us, rec_time_us
+    return avg_iter_us, rec_us
 
-input_line = input("Masukkan deret nilai n: ")
+input_line = input("Masukkan nilai n: ")
 
 try:
     n_values = [int(x) for x in input_line.split()]
 except ValueError:
-    print("Input tidak valid. Masukkan angka saja.")
+    print("Input tidak valid.")
     exit()
 
 if not n_values:
-    print("Tidak ada nilai n.")
     exit()
+
+n_values.sort()
 
 iter_times_ms = []
 rec_times_ms = []
 
-print("\n" + "+" + "="*7 + "+" + "="*24 + "+" + "="*24 + "+")
-print(f"| {'n':^5} | {'Waktu Iteratif (ms)':^22} | {'Waktu Rekursif (ms)':^22} |")
-print("+" + "="*7 + "+" + "="*24 + "+" + "="*24 + "+")
+print("\n" + "+" + "="*7 + "+" + "="*28 + "+" + "="*28 + "+")
+print(f"| {'n':^5} | {'Waktu Iteratif (ms)':^26} | {'Waktu Rekursif (ms)':^26} |")
+print("+" + "="*7 + "+" + "="*28 + "+" + "="*28 + "+")
 
 for n in n_values:
     iter_us, rec_us = analyze_fibonacci(n)
@@ -57,20 +75,18 @@ for n in n_values:
     iter_times_ms.append(iter_ms)
     rec_times_ms.append(rec_ms)
 
-    print(f"| {n:^5} | {iter_ms:>20.4f}   | {rec_ms:>20.4f}   |")
-    print("+" + "-"*7 + "+" + "-"*24 + "+" + "-"*24 + "+")
+    print(f"| {n:^5} | {iter_ms:>24.6f}   | {rec_ms:>24.6f}   |")
+    print("+" + "-"*7 + "+" + "-"*28 + "+" + "-"*28 + "+")
 
-plt.style.use('seaborn-v0_8-whitegrid')
+# Visualisasi
 plt.figure(figsize=(10, 6))
-
 plt.plot(n_values, iter_times_ms, marker='o', linewidth=2, label='Iteratif')
-plt.plot(n_values, rec_times_ms, marker='s', linestyle='--', linewidth=2, label='Rekursif')
+plt.plot(n_values, rec_times_ms, marker='s', linestyle='--', color='orange', linewidth=2, label='Rekursif')
 
-plt.title('Perbandingan Waktu Eksekusi Fibonacci', fontsize=14)
+plt.title('Perbandingan Waktu Eksekusi: Iteratif vs Rekursif')
 plt.xlabel('Nilai n')
 plt.ylabel('Waktu Eksekusi (ms)')
 plt.legend()
 plt.grid(True)
-
 plt.tight_layout()
 plt.show()
